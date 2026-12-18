@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="#F7F9FC">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Kayıtlı Çocuklar"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:textColor="#1F3A52"
+        android:gravity="center"
+        android:layout_marginBottom="8dp" />
+
+    <TextView
+        android:id="@+id/tvEmptyInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Takip etmek için listeden bir çocuk seçin veya yeni kayıt oluşturun."
+        android:textSize="14sp"
+        android:textColor="#5A6B7C"
+        android:gravity="center"
+        android:layout_marginBottom="16dp" />
+
+    <ListView
+        android:id="@+id/lvChildren"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="#DCE3EA"
+        android:dividerHeight="1dp"
+        android:background="#FFFFFF" />
+
+    <Button
+        android:id="@+id/btnAddChild"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="Başka Çocuk Kaydet"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:backgroundTint="#2E7D9A"
+        android:textColor="#FFFFFF"
+        android:layout_marginTop="16dp" />
+
+</LinearLayout>
