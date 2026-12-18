@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="12dp"
+    android:background="#FFFFFF">
+
+    <TextView
+        android:id="@+id/tvChildItemName"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="Çocuk Adı"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:textColor="#1F3A52" />
+
+    <ImageButton
+        android:id="@+id/btnEditChild"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:src="@android:drawable/ic_menu_edit"
+        android:tint="#2E7D9A"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Düzenle"
+        android:padding="8dp" />
+
+    <ImageButton
+        android:id="@+id/btnDeleteChild"
+        android:layout_width="42dp"
+        android:layout_height="42dp"
+        android:layout_marginStart="4dp"
+        android:src="@android:drawable/ic_menu_delete"
+        android:tint="#D32F2F"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="Sil"
+        android:padding="8dp" />
+
+</LinearLayout>
