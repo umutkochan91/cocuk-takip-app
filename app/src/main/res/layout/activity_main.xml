@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F7F9FC">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:id="@+id/tvChildInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Takip Edilen: -"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:textColor="#1F3A52"
+            android:gravity="center"
+            android:layout_marginBottom="16dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:weightSum="2"
+            android:layout_marginBottom="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="16dp"
+                android:layout_marginEnd="6dp"
+                android:gravity="center">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Sıcaklık"
+                    android:textSize="14sp"
+                    android:textColor="#5A6B7C" />
+
+                <TextView
+                    android:id="@+id/tvTemp"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="--.- °C"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:textColor="#D9534F"
+                    android:layout_marginTop="6dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:padding="16dp"
+                android:layout_marginStart="6dp"
+                android:gravity="center">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Nabız"
+                    android:textSize="14sp"
+                    android:textColor="#5A6B7C" />
+
+                <TextView
+                    android:id="@+id/tvPulse"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="-- BPM"
+                    android:textSize="28sp"
+                    android:textStyle="bold"
+                    android:textColor="#2E7D9A"
+                    android:layout_marginTop="6dp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="16dp"
+            android:layout_marginBottom="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bilimsel Referans Aralığı"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#1F3A52" />
+
+            <TextView
+                android:id="@+id/tvNormalRange"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Normal aralık hesaplanıyor..."
+                android:textSize="14sp"
+                android:textColor="#3B5368"
+                android:layout_marginTop="6dp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:background="#FFFFFF"
+            android:padding="16dp"
+            android:layout_marginBottom="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Okuma ve Kayıt Periyodu (saniye)"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#1F3A52"
+                android:layout_marginBottom="8dp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <EditText
+                    android:id="@+id/etPeriod"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_weight="1"
+                    android:inputType="number"
+                    android:hint="Örn: 10"
+                    android:text="10"
+                    android:paddingHorizontal="12dp"
+                    android:background="@android:drawable/edit_text" />
+
+                <Button
+                    android:id="@+id/btnSetPeriod"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Kaydet"
+                    android:layout_marginStart="8dp"
+                    android:backgroundTint="#2E7D9A"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Kayıtlar 24 saat boyunca saklanır; süre dolunca eski kayıtlar otomatik silinir."
+                android:textSize="12sp"
+                android:textColor="#6C7A89"
+                android:layout_marginTop="8dp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnDisconnect"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:text="Bağlantıyı Kes ve Çık"
+            android:backgroundTint="#B83B3B"
+            android:textColor="#FFFFFF" />
+
+    </LinearLayout>
+</ScrollView>
