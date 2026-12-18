@@ -54,6 +54,22 @@ class DatabaseHelper(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
         return db.insert(TABLE_CHILDREN, null, values)
     }
 
+    fun updateChild(id: Long, name: String, surname: String, birthdate: String): Int {
+        val db = this.writableDatabase
+        val values = ContentValues().apply {
+            put(COL_NAME, name)
+            put(COL_SURNAME, surname)
+            put(COL_BIRTHDATE, birthdate)
+        }
+        return db.update(TABLE_CHILDREN, values, "$COL_CHILD_ID = ?", arrayOf(id.toString()))
+    }
+
+    fun deleteChild(id: Long) {
+        val db = this.writableDatabase
+        db.delete(TABLE_LOGS, "$COL_LOG_CHILD_ID = ?", arrayOf(id.toString()))
+        db.delete(TABLE_CHILDREN, "$COL_CHILD_ID = ?", arrayOf(id.toString()))
+    }
+
     fun getAllChildren(): List<Child> {
         val list = mutableListOf<Child>()
         val db = this.readableDatabase
