@@ -2,6 +2,7 @@ package com.cocuk.takip
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlertDialog
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothSocket
@@ -16,12 +17,21 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
+
+    // Telegram Bilgileri
+    private val telegramBotToken = "8821462056:AAFmoOg10jyn6d2XWx_R8tlCjg9w8swgx4w"
+    private val telegramChatId = "1088064239"
+    private val telegramCooldownMs = 10L * 60L * 1000L // 10 dakika
+    private var lastTelegramSentTime: Long = 0
 
     private lateinit var dbHelper: DatabaseHelper
     private lateinit var notificationHelper: NotificationHelper
@@ -44,6 +54,7 @@ class MainActivity : AppCompatActivity() {
 
     private var updatePeriodSeconds = 10
     private var lastSavedTime: Long = 0
+    private var activeAlertDialog: AlertDialog? = null
 
     private var minPulse = 80
     private var maxPulse = 120
@@ -91,6 +102,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         btnDisconnect.setOnClickListener {
+            notificationHelper.cancelRiskAlert()
             disconnectBluetooth()
             finish()
         }
@@ -245,10 +257,21 @@ class MainActivity : AppCompatActivity() {
                 tvPulse.text = "$pulsePart BPM"
 
                 if (tempPart > maxTemp || tempPart < minTemp || pulsePart > maxPulse || pulsePart < minPulse) {
-                    notificationHelper.sendRiskAlert(
-                        "Riskli Değer Algılandı! ($childName)",
-                        "Ateş: $tempPart °C, Nabız: $pulsePart BPM. Lütfen kontrol edin!"
-                    )
+                    val alertTitle = "⚠️ Riskli Değer Algılandı! ($childName)"
+                    val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\n\nLütfen çocuğu kontrol edin!"
+
+                    // Onaylanana kadar ekrandan/bildirimden gitmeyen uyarı
+                    showAcknowledgeDialog(alertTitle, alertMsg)
+                    if (activeAlertDialog?.isShowing == true) {
+                        notificationHelper.sendRiskAlert(alertTitle, alertMsg.replace("\n\n", " "))
+                    }
+
+                    // 10 dakikada en fazla 1 kez Telegram mesajı gönder
+                    val now = System.currentTimeMillis()
+                    if (now - lastTelegramSentTime >= telegramCooldownMs) {
+                        lastTelegramSentTime = now
+                        sendTelegramAlert("$alertTitle\n$alertMsg")
+                    }
                 }
 
                 val currentTime = System.currentTimeMillis()
@@ -262,6 +285,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun showAcknowledgeDialog(title: String, message: String) {
+        if (isFinishing || isDestroyed) return
+        if (activeAlertDialog?.isShowing == true) {
+            activeAlertDialog?.setMessage(message)
+            return
+        }
+
+        activeAlertDialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton("Uyarıyı Aldım") { dialog, _ ->
+                notificationHelper.cancelRiskAlert()
+                dialog.dismiss()
+                activeAlertDialog = null
+            }
+            .show()
+    }
+
+    private fun sendTelegramAlert(message: String) {
+        Thread {
+            try {
+                val encodedText = URLEncoder.encode(message, "UTF-8")
+                val urlString = "https://api.telegram.org/bot$telegramBotToken/sendMessage?chat_id=$telegramChatId&text=$encodedText"
+                val url = URL(urlString)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                conn.responseCode
+                conn.disconnect()
+            } catch (e: Exception) {
+                // İnternet yoksa veya hata olursa uygulama etkilenmeden sessizce devam eder
+            }
+        }.start()
+    }
+
     private fun disconnectBluetooth() {
         isConnected = false
         try {
@@ -272,6 +332,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        activeAlertDialog?.dismiss()
         disconnectBluetooth()
     }
 }
