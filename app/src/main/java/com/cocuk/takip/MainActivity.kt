@@ -292,4 +292,155 @@ class MainActivity : AppCompatActivity() {
         override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
             if (status != BluetoothGatt.GATT_SUCCESS) return
             val service = gatt.getService(serviceUuid) ?: return
-            val txChar
+            val txChar = service.getCharacteristic(txCharUuid) ?: return
+
+            gatt.setCharacteristicNotification(txChar, true)
+            val descriptor = txChar.getDescriptor(cccdUuid) ?: return
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                gatt.writeDescriptor(descriptor, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE)
+            } else {
+                @Suppress("DEPRECATION")
+                descriptor.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
+                @Suppress("DEPRECATION")
+                gatt.writeDescriptor(descriptor)
+            }
+        }
+
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic,
+            value: ByteArray
+        ) {
+            handleIncomingBytes(value)
+        }
+
+        @Deprecated("Deprecated in Java")
+        override fun onCharacteristicChanged(
+            gatt: BluetoothGatt,
+            characteristic: BluetoothGattCharacteristic
+        ) {
+            @Suppress("DEPRECATION")
+            handleIncomingBytes(characteristic.value ?: return)
+        }
+    }
+
+    private fun handleIncomingBytes(bytes: ByteArray) {
+        val text = String(bytes, Charsets.UTF_8)
+        bleBuffer.append(text)
+        var newlineIndex = bleBuffer.indexOf("\n")
+        while (newlineIndex != -1) {
+            val line = bleBuffer.substring(0, newlineIndex).trim()
+            bleBuffer.delete(0, newlineIndex + 1)
+            if (line.contains("T:") && line.contains("B:")) {
+                parseAndProcessData(line)
+            }
+            newlineIndex = bleBuffer.indexOf("\n")
+        }
+    }
+
+    private fun parseAndProcessData(data: String) {
+        try {
+            // Örnek veri: T:36.5,B:85,P:SIRT,R:18,S:NORMAL
+            val map = data.split(",").mapNotNull { part ->
+                val idx = part.indexOf(":")
+                if (idx > 0) part.substring(0, idx).trim() to part.substring(idx + 1).trim() else null
+            }.toMap()
+
+            val tempPart = map["T"]?.toFloatOrNull() ?: return
+            val pulsePart = map["B"]?.toIntOrNull() ?: return
+            val posPart = map["P"] ?: "-"
+            val breathRate = map["R"] ?: "0"
+            val breathStatus = map["S"] ?: "-"
+
+            runOnUiThread {
+                tvTemp.text = String.format(Locale.getDefault(), "%.1f °C", tempPart)
+                tvPulse.text = "$pulsePart BPM"
+                tvNormalRange.text = "$baseRangeText\nPozisyon: $posPart | Nefes: $breathRate rpm ($breathStatus)"
+
+                val riskliNefes = breathStatus.equals("YOK/ZAYIF", ignoreCase = true)
+                val riskliPozisyon = posPart.equals("YUZUSTU", ignoreCase = true)
+
+                if (tempPart > maxTemp || tempPart < minTemp ||
+                    pulsePart > maxPulse || pulsePart < minPulse ||
+                    riskliNefes || riskliPozisyon) {
+
+                    val alertTitle = "⚠️ Riskli Değer Algılandı! ($childName)"
+                    val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posPart\nNefes: $breathRate rpm ($breathStatus)\n\nLütfen çocuğu kontrol edin!"
+
+                    showAcknowledgeDialog(alertTitle, alertMsg)
+                    if (activeAlertDialog?.isShowing == true) {
+                        notificationHelper.sendRiskAlert(alertTitle, alertMsg.replace("\n\n", " "))
+                    }
+
+                    val now = System.currentTimeMillis()
+                    if (now - lastTelegramSentTime >= telegramCooldownMs) {
+                        lastTelegramSentTime = now
+                        sendTelegramAlert("$alertTitle\n$alertMsg")
+                    }
+                }
+
+                val currentTime = System.currentTimeMillis()
+                if (currentTime - lastSavedTime >= updatePeriodSeconds * 1000L) {
+                    dbHelper.addLog(childId, tempPart, pulsePart)
+                    lastSavedTime = currentTime
+                }
+            }
+        } catch (_: Exception) {
+            // Hatalı veri satırını atla
+        }
+    }
+
+    private fun showAcknowledgeDialog(title: String, message: String) {
+        if (isFinishing || isDestroyed) return
+        if (activeAlertDialog?.isShowing == true) {
+            activeAlertDialog?.setMessage(message)
+            return
+        }
+
+        activeAlertDialog = AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton("Uyarıyı Aldım") { dialog, _ ->
+                notificationHelper.cancelRiskAlert()
+                dialog.dismiss()
+                activeAlertDialog = null
+            }
+            .show()
+    }
+
+    private fun sendTelegramAlert(message: String) {
+        Thread {
+            try {
+                val encodedText = URLEncoder.encode(message, "UTF-8")
+                val urlString = "https://api.telegram.org/bot$telegramBotToken/sendMessage?chat_id=$telegramChatId&text=$encodedText"
+                val url = URL(urlString)
+                val conn = url.openConnection() as HttpURLConnection
+                conn.requestMethod = "GET"
+                conn.connectTimeout = 5000
+                conn.readTimeout = 5000
+                conn.responseCode
+                conn.disconnect()
+            } catch (_: Exception) {
+            }
+        }.start()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun disconnectBluetooth() {
+        stopBleScan()
+        isConnected = false
+        handler.removeCallbacksAndMessages(null)
+        try {
+            bluetoothGatt?.disconnect()
+            bluetoothGatt?.close()
+            bluetoothGatt = null
+        } catch (_: Exception) {}
+    }
+
+    override fun onDestroy() {
+        super.onDestroy()
+        activeAlertDialog?.dismiss()
+        disconnectBluetooth()
+    }
+}
