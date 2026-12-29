@@ -67,6 +67,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvChildInfo: TextView
     private lateinit var tvTemp: TextView
     private lateinit var tvPulse: TextView
+    private lateinit var tvPosition: TextView
+    private lateinit var tvBreath: TextView
     private lateinit var tvNormalRange: TextView
     private lateinit var etPeriod: EditText
     private lateinit var btnSetPeriod: Button
@@ -107,6 +109,8 @@ class MainActivity : AppCompatActivity() {
         tvChildInfo = findViewById(R.id.tvChildInfo)
         tvTemp = findViewById(R.id.tvTemp)
         tvPulse = findViewById(R.id.tvPulse)
+        tvPosition = findViewById(R.id.tvPosition)
+        tvBreath = findViewById(R.id.tvBreath)
         tvNormalRange = findViewById(R.id.tvNormalRange)
         etPeriod = findViewById(R.id.etPeriod)
         btnSetPeriod = findViewById(R.id.btnSetPeriod)
@@ -170,6 +174,19 @@ class MainActivity : AppCompatActivity() {
             if (diffMonths < 0) 0 else diffMonths
         } catch (e: Exception) {
             12
+        }
+    }
+
+    private fun formatPosition(rawPos: String): String {
+        return when (rawPos.uppercase(Locale.getDefault())) {
+            "SIRT" -> "Sırt Üstü"
+            "YUZUSTU" -> "Yüzüstü (Riskli!)"
+            "SAG_YAN" -> "Sağ Yan"
+            "SOL_YAN" -> "Sol Yan"
+            "DIK" -> "Dik"
+            "HAREKETLI" -> "Hareketli"
+            "IMU_YOK" -> "IMU Bulunamadı"
+            else -> rawPos
         }
     }
 
@@ -351,11 +368,14 @@ class MainActivity : AppCompatActivity() {
             val posPart = map["P"] ?: "-"
             val breathRate = map["R"] ?: "0"
             val breathStatus = map["S"] ?: "-"
+            val posDisplay = formatPosition(posPart)
 
             runOnUiThread {
                 tvTemp.text = String.format(Locale.getDefault(), "%.1f °C", tempPart)
                 tvPulse.text = "$pulsePart BPM"
-                tvNormalRange.text = "$baseRangeText\nPozisyon: $posPart | Nefes: $breathRate rpm ($breathStatus)"
+                tvPosition.text = "Uyku Pozisyonu: $posDisplay"
+                tvBreath.text = "Nefes Takibi: $breathRate rpm ($breathStatus)"
+                tvNormalRange.text = baseRangeText
 
                 val riskliNefes = breathStatus.equals("YOK/ZAYIF", ignoreCase = true)
                 val riskliPozisyon = posPart.equals("YUZUSTU", ignoreCase = true)
@@ -365,7 +385,7 @@ class MainActivity : AppCompatActivity() {
                     riskliNefes || riskliPozisyon) {
 
                     val alertTitle = "⚠️ Riskli Değer Algılandı! ($childName)"
-                    val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posPart\nNefes: $breathRate rpm ($breathStatus)\n\nLütfen çocuğu kontrol edin!"
+                    val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)\n\nLütfen çocuğu kontrol edin!"
 
                     showAcknowledgeDialog(alertTitle, alertMsg)
                     if (activeAlertDialog?.isShowing == true) {
