@@ -38,13 +38,17 @@ import java.util.UUID
 
 class MainActivity : AppCompatActivity() {
 
+    // Test modu: false = uyarı, bildirim ve Telegram kapalı (sadece veri izleme)
+    // Test bitince true yapman yeterli
+    private val alertsEnabled = false
+
     // Telegram Bilgileri
     private val telegramBotToken = "8821462056:AAFmoOg10jyn6d2XWx_R8tlCjg9w8swgx4w"
     private val telegramChatId = "1088064239"
     private val telegramCooldownMs = 10L * 60L * 1000L // 10 dakika
     private var lastTelegramSentTime: Long = 0
 
-    // Ekran içi uyarı bekleme süresi (UI donmasını önler)
+    // Ekran içi uyarı bekleme süresi
     private val alertCooldownMs = 15_000L // 15 saniye
     private var lastAlertShownTime: Long = 0
 
@@ -381,27 +385,29 @@ class MainActivity : AppCompatActivity() {
                 tvBreath.text = "Nefes Takibi: $breathRate rpm ($breathStatus)"
                 tvNormalRange.text = "$baseRangeText\nSon veri: $timeStr"
 
-                val riskliNefes = breathStatus.equals("YOK/ZAYIF", ignoreCase = true)
-                val riskliPozisyon = posPart.equals("YUZUSTU", ignoreCase = true)
+                if (alertsEnabled) {
+                    val riskliNefes = breathStatus.equals("YOK/ZAYIF", ignoreCase = true)
+                    val riskliPozisyon = posPart.equals("YUZUSTU", ignoreCase = true)
 
-                if (tempPart > maxTemp || tempPart < minTemp ||
-                    pulsePart > maxPulse || pulsePart < minPulse ||
-                    riskliNefes || riskliPozisyon) {
+                    if (tempPart > maxTemp || tempPart < minTemp ||
+                        pulsePart > maxPulse || pulsePart < minPulse ||
+                        riskliNefes || riskliPozisyon) {
 
-                    val now = System.currentTimeMillis()
-                    if (now - lastAlertShownTime >= alertCooldownMs) {
-                        lastAlertShownTime = now
-                        val alertTitle = "⚠️ Riskli Değer Algılandı! ($childName)"
-                        val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)\n\nLütfen çocuğu kontrol edin!"
+                        val now = System.currentTimeMillis()
+                        if (now - lastAlertShownTime >= alertCooldownMs) {
+                            lastAlertShownTime = now
+                            val alertTitle = "⚠️ Riskli Değer Algılandı! ($childName)"
+                            val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)\n\nLütfen çocuğu kontrol edin!"
 
-                        showAcknowledgeDialog(alertTitle, alertMsg)
-                        notificationHelper.sendRiskAlert(alertTitle, alertMsg.replace("\n\n", " "))
-                    }
+                            showAcknowledgeDialog(alertTitle, alertMsg)
+                            notificationHelper.sendRiskAlert(alertTitle, alertMsg.replace("\n\n", " "))
+                        }
 
-                    if (now - lastTelegramSentTime >= telegramCooldownMs) {
-                        lastTelegramSentTime = now
-                        val tgMsg = "⚠️ Riskli Değer Algılandı! ($childName)\nSıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)"
-                        sendTelegramAlert(tgMsg)
+                        if (now - lastTelegramSentTime >= telegramCooldownMs) {
+                            lastTelegramSentTime = now
+                            val tgMsg = "⚠️ Riskli Değer Algılandı! ($childName)\nSıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)"
+                            sendTelegramAlert(tgMsg)
+                        }
                     }
                 }
 
