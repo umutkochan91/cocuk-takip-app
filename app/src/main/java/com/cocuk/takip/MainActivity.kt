@@ -32,6 +32,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
@@ -42,6 +43,10 @@ class MainActivity : AppCompatActivity() {
     private val telegramChatId = "1088064239"
     private val telegramCooldownMs = 10L * 60L * 1000L // 10 dakika
     private var lastTelegramSentTime: Long = 0
+
+    // Ekran içi uyarı bekleme süresi (UI donmasını önler)
+    private val alertCooldownMs = 15_000L // 15 saniye
+    private var lastAlertShownTime: Long = 0
 
     private lateinit var dbHelper: DatabaseHelper
     private lateinit var notificationHelper: NotificationHelper
@@ -123,7 +128,7 @@ class MainActivity : AppCompatActivity() {
             val value = pText.toIntOrNull()
             if (value != null && value > 0) {
                 updatePeriodSeconds = value
-                Toast.makeText(this, "Ölçüm periyodu $updatePeriodSeconds sn olarak güncellendi", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "Kayıt periyodu $updatePeriodSeconds sn olarak güncellendi", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "Lütfen geçerli bir sayı girin.", Toast.LENGTH_SHORT).show()
             }
@@ -248,7 +253,6 @@ class MainActivity : AppCompatActivity() {
 
         bleScanner?.startScan(null, settings, scanCallback)
 
-        // 15 saniye içinde bulunamazsa taramayı durdur
         handler.postDelayed({
             if (isScanning && !isConnected) {
                 stopBleScan()
@@ -289,7 +293,6 @@ class MainActivity : AppCompatActivity() {
                 runOnUiThread {
                     Toast.makeText(this@MainActivity, "BLE Bağlandı ($targetDeviceName)!", Toast.LENGTH_SHORT).show()
                 }
-                // 20 byte sınırını aşmak için önce MTU talep et
                 gatt.requestMtu(128)
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 isConnected = false
@@ -371,11 +374,12 @@ class MainActivity : AppCompatActivity() {
             val posDisplay = formatPosition(posPart)
 
             runOnUiThread {
+                val timeStr = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date())
                 tvTemp.text = String.format(Locale.getDefault(), "%.1f °C", tempPart)
                 tvPulse.text = "$pulsePart BPM"
                 tvPosition.text = "Uyku Pozisyonu: $posDisplay"
                 tvBreath.text = "Nefes Takibi: $breathRate rpm ($breathStatus)"
-                tvNormalRange.text = baseRangeText
+                tvNormalRange.text = "$baseRangeText\nSon veri: $timeStr"
 
                 val riskliNefes = breathStatus.equals("YOK/ZAYIF", ignoreCase = true)
                 val riskliPozisyon = posPart.equals("YUZUSTU", ignoreCase = true)
@@ -384,18 +388,20 @@ class MainActivity : AppCompatActivity() {
                     pulsePart > maxPulse || pulsePart < minPulse ||
                     riskliNefes || riskliPozisyon) {
 
-                    val alertTitle = "⚠️ Riskli Değer Algılandı! ($childName)"
-                    val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)\n\nLütfen çocuğu kontrol edin!"
+                    val now = System.currentTimeMillis()
+                    if (now - lastAlertShownTime >= alertCooldownMs) {
+                        lastAlertShownTime = now
+                        val alertTitle = "⚠️ Riskli Değer Algılandı! ($childName)"
+                        val alertMsg = "Sıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)\n\nLütfen çocuğu kontrol edin!"
 
-                    showAcknowledgeDialog(alertTitle, alertMsg)
-                    if (activeAlertDialog?.isShowing == true) {
+                        showAcknowledgeDialog(alertTitle, alertMsg)
                         notificationHelper.sendRiskAlert(alertTitle, alertMsg.replace("\n\n", " "))
                     }
 
-                    val now = System.currentTimeMillis()
                     if (now - lastTelegramSentTime >= telegramCooldownMs) {
                         lastTelegramSentTime = now
-                        sendTelegramAlert("$alertTitle\n$alertMsg")
+                        val tgMsg = "⚠️ Riskli Değer Algılandı! ($childName)\nSıcaklık: $tempPart °C\nNabız: $pulsePart BPM\nPozisyon: $posDisplay\nNefes: $breathRate rpm ($breathStatus)"
+                        sendTelegramAlert(tgMsg)
                     }
                 }
 
